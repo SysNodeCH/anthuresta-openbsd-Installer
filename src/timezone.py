@@ -3,7 +3,7 @@
 from gi.repository import Gtk, Gdk
 import os.path
 import os
-from sys_handler import timezone_dictionary
+from sys_handler import timezone_dictionary, default_timezone
 # Folder use for the installer.
 tmp = "/tmp/.gbi/"
 installer = "/usr/local/lib/gbi/"
@@ -141,5 +141,17 @@ class TimeZone:
         return
 
     def get_model(self):
-        self.continenttreeView.set_cursor(1)
+        # AnthurestaOS OpenBSD Edition: start at the live system's time zone
+        zone = default_timezone() or ''
+        continent, _, city = zone.partition('/')
+        continents = list(tzdictionary)
+        if continent in continents:
+            self.continenttreeView.set_cursor(continents.index(continent))
+            cities = tzdictionary[continent]
+            if city in cities:
+                self.citytreeView.set_cursor(cities.index(city))
+                self.citytreeView.scroll_to_cell(cities.index(city), None,
+                                                 True, 0.5, 0)
+        else:
+            self.continenttreeView.set_cursor(1)
         return self.vbox1

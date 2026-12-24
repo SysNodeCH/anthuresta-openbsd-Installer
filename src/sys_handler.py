@@ -3,6 +3,7 @@
 import re
 import os
 from subprocess import Popen, run, PIPE
+import openbsd
 
 pc_sysinstall = '/usr/local/sbin/pc-sysinstall'
 
@@ -50,41 +51,14 @@ def localize_system(locale):
 
 
 def keyboard_dictionary():
-    xkeyboard_layouts = Popen(f'{pc_sysinstall} xkeyboard-layouts', shell=True,
-                              stdout=PIPE,
-                              universal_newlines=True).stdout.readlines()
-    dictionary = {}
-    for line in xkeyboard_layouts:
-        keyboard_list = list(filter(None, line.rstrip().split('  ')))
-        kb_name = keyboard_list[1].strip()
-        kb_layouts = keyboard_list[0].strip()
-        kb_variant = None
-        dictionary[kb_name] = {'layout': kb_layouts, 'variant': kb_variant}
-
-    xkeyboard_variants = Popen(f'{pc_sysinstall} xkeyboard-variants',
-                               shell=True, stdout=PIPE,
-                               universal_newlines=True).stdout.readlines()
-    for line in xkeyboard_variants:
-        xkb_variant = line.rstrip()
-        kb_name = xkb_variant.partition(':')[2].strip()
-        keyboard_list = list(filter
-                             (None, xkb_variant.partition(':')[0].split()))
-        kb_layouts = keyboard_list[1].strip()
-        kb_variant = keyboard_list[0].strip()
-        dictionary[kb_name] = {'layout': kb_layouts, 'variant': kb_variant}
-    return dictionary
+    # AnthurestaOS OpenBSD Edition: console layouts known to kbd(8), each
+    # with the X layout for the live preview (see openbsd.py).
+    return openbsd.keyboard_dictionary()
 
 
 def keyboard_models():
-    xkeyboard_models = Popen(f'{pc_sysinstall} xkeyboard-models', shell=True,
-                             stdout=PIPE,
-                             universal_newlines=True).stdout.readlines()
-    dictionary = {}
-    for line in xkeyboard_models:
-        kbm_name = line.rstrip().partition(' ')[2]
-        kbm_code = line.rstrip().partition(' ')[0]
-        dictionary[kbm_name] = kbm_code
-    return dictionary
+    # AnthurestaOS OpenBSD Edition: X models from X's rules file (preview only)
+    return openbsd.keyboard_models()
 
 
 def change_keyboard(kb_layout, kb_variant=None, kb_model=None):
@@ -105,26 +79,18 @@ def set_keyboard(kb_layout, kb_variant=None, kb_model=None):
 
 
 def timezone_dictionary():
-    tz_list = Popen(f'{pc_sysinstall} list-tzones', shell=True,
-                    stdout=PIPE, universal_newlines=True).stdout.readlines()
-    city_list = []
-    dictionary = {}
-    last_continent = ''
-    for zone in tz_list:
-        zone_list = zone.partition(':')[0].rstrip().split('/')
-        continent = zone_list[0]
-        if continent != last_continent:
-            city_list = []
-        if len(zone_list) == 3:
-            city = zone_list[1] + '/' + zone_list[2]
-        elif len(zone_list) == 4:
-            city = zone_list[1] + '/' + zone_list[2] + '/' + zone_list[3]
-        else:
-            city = zone_list[1]
-        city_list.append(city)
-        dictionary[continent] = city_list
-        last_continent = continent
-    return dictionary
+    # AnthurestaOS OpenBSD Edition: {continent: [city, ...]} from zoneinfo
+    return openbsd.timezone_dictionary()
+
+
+def default_keyboard():
+    # AnthurestaOS OpenBSD Edition: the live system's console layout, e.g. sg
+    return openbsd.live_console_layout()
+
+
+def default_timezone():
+    # AnthurestaOS OpenBSD Edition: the live system's zone, e.g. Europe/Zurich
+    return openbsd.live_default_timezone()
 
 
 def set_admin_user(username, name, password, shell, homedir, hostname):

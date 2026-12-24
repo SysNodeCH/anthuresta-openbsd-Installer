@@ -1,4 +1,4 @@
-#!/usr/local/bin/python
+#!/usr/bin/env python3
 from sys import path
 import os
 import shutil
@@ -8,6 +8,8 @@ from gi.repository import Gtk
 
 if os.path.exists('/tmp/.gbi'):
     shutil.rmtree('/tmp/.gbi')
+# AnthurestaOS OpenBSD Edition: settings stay private to the user
+os.makedirs('/tmp/.gbi', mode=0o700)
 
 installer = "/usr/local/lib/gbi/"
 # path.append("/home/ericbsd/gbi/src/")

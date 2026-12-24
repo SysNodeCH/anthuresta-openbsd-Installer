@@ -6,8 +6,8 @@ from sys_handler import (
     keyboard_dictionary,
     keyboard_models,
     change_keyboard,
-    set_keyboard
-
+    set_keyboard,
+    default_keyboard
 )
 
 # Folder use for the installer.
@@ -97,6 +97,7 @@ class Keyboard:
             kb_lv = kb_dictionary[value]
             self.kb_layout = kb_lv['layout']
             self.kb_variant = kb_lv['variant']
+            self.kb_wscons = kb_lv.get('wscons', 'us')
             change_keyboard(self.kb_layout, self.kb_variant)
             button3.set_sensitive(True)
         else:
@@ -110,7 +111,15 @@ class Keyboard:
             change_keyboard(self.kb_layout, self.kb_variant, self.kb_model)
 
     def get_model(self):
-        self.treeView.set_cursor(0)
+        # AnthurestaOS OpenBSD Edition: start at the live system's layout
+        start = 0
+        current = default_keyboard()
+        for i, row in enumerate(self.treeView.get_model()):
+            if kb_dictionary.get(row[0], {}).get('wscons') == current:
+                start = i
+                break
+        self.treeView.set_cursor(start)
+        self.treeView.scroll_to_cell(start, None, True, 0.5, 0)
         self.button3.set_sensitive(True)
         return self.vbox1
 
@@ -119,6 +128,8 @@ class Keyboard:
         File.writelines("%s\n" % self.kb_layout)
         File.writelines("%s\n" % self.kb_variant)
         File.writelines("%s\n" % self.kb_model)
+        # AnthurestaOS OpenBSD Edition: the console layout for the installer
+        File.writelines("%s\n" % self.kb_wscons)
         File.close()
         return
 
@@ -147,11 +158,12 @@ class Keyboard:
         sw.set_shadow_type(Gtk.ShadowType.ETCHED_IN)
         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         store = Gtk.TreeStore(str)
+        # AnthurestaOS OpenBSD Edition: English (US) first, then all
+        # console layouts of OpenBSD (no FreeBSD-only entries).
         store.append(None, ['English (US)'])
-        store.append(None, ['English (Canada)'])
-        store.append(None, ['French (Canada)'])
         for line in sorted(kb_dictionary):
-            store.append(None, [line.rstrip()])
+            if line != 'English (US)':
+                store.append(None, [line.rstrip()])
         self.treeView = Gtk.TreeView(store)
         self.treeView.set_model(store)
         self.treeView.set_rules_hint(True)
