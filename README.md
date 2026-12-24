@@ -11,6 +11,25 @@ of pc-sysinstall it hands an answer file to **OpenBSD's own installer**
 (`autoinstall(8)`), so the installed system is built from the signed sets
 exactly as with the official install media.
 
+About AnthurestaOS
+------------------
+
+**A new galaxy for your computer. How far you go is up to you.**
+
+AnthurestaOS is a mixtape, not a new band. We take Debian and OpenBSD, add a
+friendly desktop and an easy installer, and help older computers stay useful
+and up to date. We get you off the ground safely; where you go from there is
+your choice.
+
+All credit for the music goes to the original projects:
+[OpenBSD](https://www.openbsd.org/), [Debian](https://www.debian.org/),
+[FuguIta](https://fuguita.org/) (the base of the live system) and
+[GhostBSD](https://www.ghostbsd.org/) (the installer this one is forked from).
+
+AnthurestaOS is an independent project. It is not affiliated with or endorsed
+by any of them. Please report problems with AnthurestaOS here, not to the
+original projects.
+
 Status: release candidate 1, step R3 (dry run)
 ----------------------------------------------
 
