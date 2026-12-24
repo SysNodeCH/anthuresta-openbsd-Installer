@@ -1,10 +1,14 @@
 """
 obsd_summary.py - last page: what will be installed, and the answer file.
 
-Release candidate 1, step R4: the answer file for OpenBSD's installer is
+Release candidate 1, step R5: the answer file for OpenBSD's installer is
 written to /tmp/.gbi/install.conf (mode 600) and shown here with the password
-hashes hidden. The installation itself is started by hand in a terminal
-(doas anthuresta-install); in step R5 this page will start it.
+hashes hidden. Install (main window) asks once more and then runs the engine
+anthuresta-install on the next page (obsd_install.py).
+
+The desktop is chosen here: with the tick (default) anthuresta-install adds
+the AnthurestaOS desktop (Xfce) after OpenBSD, without it the new system is
+plain OpenBSD. Every change rewrites the answer file.
 
 Copyright (c) 2026, Thomas Meister, SysNode.ch. BSD 3-Clause (see LICENSE).
 """
@@ -18,7 +22,7 @@ import openbsd
 class SummaryPage:
 
     def __init__(self):
-        s = openbsd.collect_settings()
+        s = self.settings = openbsd.collect_settings()
         path = openbsd.write_answer_file(s)
 
         self.vbox1 = Gtk.VBox(homogeneous=False, spacing=0)
@@ -33,11 +37,9 @@ class SummaryPage:
         banner = Gtk.Label(xalign=0)
         banner.set_line_wrap(True)
         banner.set_markup(
-            '<b>Nothing has been installed yet.</b> The answer file for '
-            "OpenBSD's installer has been written to <tt>%s</tt>. <b>Finish</b> "
-            'keeps it there, <b>Cancel</b> deletes it. Test of step R4: after '
-            '<b>Finish</b>, open a terminal and run '
-            '<tt>doas anthuresta-install</tt>.' % path)
+            '<b>Nothing has been installed yet.</b> <b>Install</b> erases the '
+            'disk below and installs AnthurestaOS OpenBSD Edition; it asks '
+            'once more before. <b>Cancel</b> deletes everything you entered.')
         box.pack_start(banner, False, False, 0)
 
         rows = [
@@ -64,24 +66,60 @@ class SummaryPage:
                 markup += ', <b>%s</b>' % GLib.markup_escape_text(bold[0])
             value.set_markup(markup)
             grid.attach(value, 1, i, 1, 1)
+
+        # The desktop is a choice, not only a fact: a tick with a hint below.
+        i = len(rows)
+        grid.attach(Gtk.Label(label='Desktop', xalign=1), 0, i, 1, 1)
+        self.desktop = Gtk.CheckButton(
+            label='Install the AnthurestaOS desktop (Xfce)')
+        self.desktop.set_active(s['desktop'] == 'xfce')
+        grid.attach(self.desktop, 1, i, 1, 1)
+        self.desktop_hint = Gtk.Label(xalign=0)
+        self.desktop_hint.set_line_wrap(True)
+        grid.attach(self.desktop_hint, 1, i + 1, 1, 1)
         box.pack_start(grid, False, False, 0)
 
-        expander = Gtk.Expander(label='Answer file (passwords hidden)')
-        text = Gtk.TextView()
-        text.set_editable(False)
-        text.set_monospace(True)
-        text.set_wrap_mode(Gtk.WrapMode.NONE)
-        text.get_buffer().set_text(openbsd.answer_file(s, hide_passwords=True))
+        expander = Gtk.Expander(
+            label='Answer file %s (passwords hidden)' % path)
+        self.text = Gtk.TextView()
+        self.text.set_editable(False)
+        self.text.set_monospace(True)
+        self.text.set_wrap_mode(Gtk.WrapMode.NONE)
         sw = Gtk.ScrolledWindow()
         sw.set_min_content_height(160)
         # GTK 3.24 gives the child of an expander the free space only when it
         # asks for it; without this the box stays 160 px high in a big window.
         sw.set_vexpand(True)
         sw.set_shadow_type(Gtk.ShadowType.ETCHED_IN)
-        sw.add(text)
+        sw.add(self.text)
         expander.add(sw)
         expander.set_expanded(True)
         box.pack_start(expander, True, True, 0)
+
+        self.show_desktop()
+        self.desktop.connect('toggled', self.desktop_toggled)
+
+    def show_desktop(self):
+        """Hint below the tick and the answer file as shown."""
+        s = self.settings
+        if s['desktop'] == 'xfce':
+            hint = ('Xfce is downloaded from %s after OpenBSD is installed; '
+                    'this takes a few minutes more.' % s['mirror'])
+        else:
+            hint = ('Plain OpenBSD: after the login at xenodm, the simple '
+                    'window manager fvwm with a terminal.')
+        self.desktop_hint.set_markup(
+            '<small>%s</small>' % GLib.markup_escape_text(hint))
+        self.text.get_buffer().set_text(
+            openbsd.answer_file(s, hide_passwords=True))
+
+    def desktop_toggled(self, button):
+        """Remember the choice and rewrite the answer file at once."""
+        value = 'xfce' if button.get_active() else 'none'
+        self.settings['desktop'] = value
+        openbsd.save_desktop_choice(value)
+        openbsd.write_answer_file(self.settings)
+        self.show_desktop()
 
     def get_model(self):
         return self.vbox1

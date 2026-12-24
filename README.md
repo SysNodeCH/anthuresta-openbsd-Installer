@@ -30,28 +30,49 @@ AnthurestaOS is an independent project. It is not affiliated with or endorsed
 by any of them. Please report problems with AnthurestaOS here, not to the
 original projects.
 
-Status: release candidate 1, step R4
+Status: release candidate 1, step R5
 ------------------------------------
 
-The installer runs in the live system and walks through all pages. At the
-end it writes and shows the answer file (`/tmp/.gbi/install.conf`).
-**Finish** keeps that file and removes the other settings; **Cancel** or
-closing the window removes everything.
+The installer runs in the live system and walks through all pages. The
+summary page writes and shows the answer file (`/tmp/.gbi/install.conf`).
+**Install** asks once more ("Erase sd0 and install?") and then installs: it
+runs the engine of the live system, `anthuresta-install`, as root
+(`doas -n anthuresta-install -y /tmp/.gbi/install.conf`). The engine runs
+OpenBSD's own installer with this answer file and then adds the desktop if
+it was chosen (part of the live system, see the builder repository).
 
-The installation itself is still started by hand in a terminal of the live
-system: `doas anthuresta-install` runs OpenBSD's own installer with this
-answer file (part of the live system, see the builder repository). In step
-R5 the summary page will start it and show its progress.
+The page **Installing** turns the engine's output into a progress bar and a
+short status (`src/obsd_progress.py`) and shows all of it under **Details**.
+While it runs, the buttons are off and the window cannot be closed. At the
+end: **Shut down** (powers off the live system) or **Close**. After an
+error the page shows the reason (the last message of OpenBSD's installer);
+**Back** returns to the summary to try again, and **Close** keeps the answer
+file for a try by hand in a terminal (`doas anthuresta-install`).
+**Cancel**, and Close or Shut down after an installation, remove everything
+that was entered, password hashes included.
 
 OpenBSD's installer does not touch the network of the running live system
 (the answer file says `done` for the interfaces); `anthuresta-install`
 copies the live system's network settings (`/etc/hostname.*`) to the new
 system instead.
 
-First test in the real live system: 24 December 2026 (QEMU, UEFI, VirtIO
-disk), all pages and the answer file as expected.
+The desktop is chosen on the summary page: with the tick (the default) the
+new system gets the AnthurestaOS desktop (Xfce, the same packages as the live
+system, downloaded after OpenBSD is installed); without it, plain OpenBSD.
+The choice is the line `AnthurestaOS desktop = xfce` (or `none`) at the end
+of the answer file. OpenBSD's installer never asks for it and leaves it
+unused; `anthuresta-install` reads it.
 
-Pages: Keyboard, Time zone, Disk (whole disk only), User, Summary.
+First test in the real live system: 24 December 2026 (QEMU, UEFI, VirtIO
+disk), all pages and the answer file as expected. First complete
+installation with `anthuresta-install` the same day, still started by hand
+in a terminal; the installed system starts (without a desktop then). The
+installation from the installer itself (step R5) and the desktop are tested
+in a sandbox with an engine that prints the real formats, not yet in the
+live system.
+
+Pages: Keyboard, Time zone, Disk (whole disk only), User, Summary (with the
+choice of the desktop), Installing.
 
 Release candidate 1 installs to a whole disk with OpenBSD's automatic layout
 (GPT on UEFI, MBR otherwise), without disk encryption, with all sets from
@@ -64,7 +85,9 @@ Files
 |---|---|
 | `src/openbsd.py` | OpenBSD back end: disks, keyboard layouts, time zones, password hashes (`encrypt(1)`), answer file |
 | `src/obsd_disk.py`, `src/obsd_user.py`, `src/obsd_summary.py` | new pages |
-| `src/gbiWindow.py` | page order of the OpenBSD edition |
+| `src/obsd_install.py` | the page Installing: runs `anthuresta-install`, reads its output in a thread |
+| `src/obsd_progress.py` | turns that output into progress (formats of `install.sub`, `ftp` and `pkg_add`); no GTK, testable anywhere |
+| `src/gbiWindow.py` | page order of the OpenBSD edition, the last question before erasing, buttons during and after the installation |
 | `src/anthuresta-installer.svg`, `src/anthuresta-installer.desktop` | icon and launcher (installed by the live system to the hicolor icon theme, the menu and the desktop) |
 | `src/keyboard.py`, `src/timezone.py`, `src/sys_handler.py` | gbi's pages and helpers, adapted (marked "AnthurestaOS OpenBSD Edition") |
 | other files | from gbi, not used by the OpenBSD edition (kept to make merging gbi updates easier) |

@@ -23,6 +23,11 @@ FUGUITA_CONF = '/etc/fuguita/global.conf'
 XKB_RULES = ('/usr/X11R6/share/X11/xkb/rules/base.lst',   # OpenBSD
              '/usr/share/X11/xkb/rules/base.lst')         # elsewhere
 ANSWER_FILE = GBI_TMP + 'install.conf'
+DESKTOP_FILE = GBI_TMP + 'desktop'
+# The engine of the live system (builder: config/engine/anthuresta-install)
+ENGINE = '/usr/local/sbin/anthuresta-install'
+LIVE_PKG_DB = '/var/db/pkg'
+DESKTOPS = ('xfce', 'none')         # the first one is the default
 MIRROR_HOST = 'cdn.openbsd.org'
 MIN_DISK_BYTES = 4 * 1024 ** 3      # smaller disks are offered, but not usable
 
@@ -98,6 +103,31 @@ def run(args, input_text=None, timeout=30):
 def run_root(args, input_text=None, timeout=30):
     """Like run(), as root via doas. -n: fail instead of asking a password."""
     return run(['doas', '-n'] + list(args), input_text, timeout)
+
+
+def engine_command():
+    """The installation: anthuresta-install as root, without its own
+    question (-y; the installer has asked), with our answer file."""
+    return ['doas', '-n', ENGINE, '-y', ANSWER_FILE]
+
+
+def live_package_count():
+    """Packages of the live system: about as many as the desktop brings
+    (only for the progress bar)."""
+    try:
+        return len(os.listdir(LIVE_PKG_DB)) or 190
+    except OSError:
+        return 190
+
+
+def shut_down():
+    """Power off the live system. True if shutdown(8) accepted it."""
+    try:
+        p = subprocess.run(['doas', '-n', 'shutdown', '-p', 'now'],
+                           capture_output=True, timeout=30, env=_env())
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return p.returncode == 0
 
 
 def read_text(path):
@@ -309,6 +339,22 @@ def _first_lines(path, n):
     return (lines + [''] * n)[:n]
 
 
+def desktop_choice():
+    """'xfce' (the default) or 'none', as chosen on the summary page."""
+    value = read_text(DESKTOP_FILE).strip()
+    return value if value in DESKTOPS else DESKTOPS[0]
+
+
+def save_desktop_choice(value):
+    """Remember the choice, so that it survives Back and Next."""
+    if value not in DESKTOPS:
+        raise ValueError('unknown desktop: %r' % value)
+    os.makedirs(GBI_TMP, mode=0o700, exist_ok=True)
+    fd = os.open(DESKTOP_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        f.write(value + '\n')
+
+
 def collect_settings():
     """Everything the pages saved, plus facts of the running system."""
     version, arch = os_release()
@@ -330,6 +376,7 @@ def collect_settings():
         'root_hash': user.get('root_hash', ''),
         'root_same': user.get('root_same', True),
         'interface': default_interface(),
+        'desktop': desktop_choice(),
         'version': version or '8.0',
         'arch': arch or 'amd64',
         'mirror': MIRROR_HOST,
@@ -350,7 +397,7 @@ def answer_file(s, hide_passwords=False):
     lines = [
         '# AnthurestaOS OpenBSD Edition - answer file for autoinstall(8)',
         '# written by anthuresta-openbsd-Installer, %s' % time.strftime('%Y-%m-%d %H:%M'),
-        '# Release candidate 1, step R4: install with "doas anthuresta-install".',
+        '# Read by anthuresta-install (the installer starts it; by hand: doas anthuresta-install).',
         'Choose your keyboard layout = %s' % s['keyboard'],
         'System hostname = %s' % s['hostname'],
     ]
@@ -380,6 +427,10 @@ def answer_file(s, hide_passwords=False):
         'HTTP Server = %s' % s['mirror'],
         'Server directory = pub/OpenBSD/%s/%s' % (s['version'], s['arch']),
         'Set name(s) = done',
+        # Not a question of OpenBSD's installer: it never matches and stays
+        # unused. anthuresta-install reads it and adds the desktop afterwards.
+        '# Desktop for the new system (xfce or none), added by anthuresta-install.',
+        'AnthurestaOS desktop = %s' % s['desktop'],
     ]
     if not s['utc_clock']:
         lines.append('# Hardware clock keeps local time (Windows dual boot): '
