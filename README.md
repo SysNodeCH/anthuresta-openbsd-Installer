@@ -74,6 +74,12 @@ live system.
 Pages: Keyboard, Time zone, Disk (whole disk only), User, Summary (with the
 choice of the desktop), Installing.
 
+The hardware clock is taken to run in UTC, as OpenBSD expects. gbi's choice
+"hardware clock on local time" (for a Windows dual boot) is hidden in release
+candidate 1: nothing in the new system would act on it yet (it needs
+`kern.utc_offset`, and a fixed offset cannot follow daylight saving time).
+For a dual boot, set Windows to UTC instead.
+
 Release candidate 1 installs to a whole disk with OpenBSD's automatic layout
 (GPT on UEFI, MBR otherwise), without disk encryption, with all sets from
 the network.

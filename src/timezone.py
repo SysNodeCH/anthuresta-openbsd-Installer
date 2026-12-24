@@ -128,6 +128,12 @@ class TimeZone:
         sw.show()
         hbox.pack_start(sw, True, True, 5)
 
+        # AnthurestaOS OpenBSD Edition, release candidate 1: this choice is
+        # hidden. OpenBSD expects the hardware clock in UTC; keeping it on
+        # local time (Windows dual boot) would need kern.utc_offset in the new
+        # system, which the engine does not set (and a fixed offset cannot
+        # follow daylight saving time). The box stays checked and unpacked,
+        # so the answer is always UTC. For dual boot, set Windows to UTC.
         self.utc_check = Gtk.CheckButton.new_with_label(
             'Hardware clock uses UTC (uncheck when dual-booting Windows)'
         )
@@ -136,8 +142,6 @@ class TimeZone:
             'Windows keeps the hardware clock on local time. '
             'Leave this checked on any other machine.'
         )
-        self.utc_check.show()
-        box2.pack_start(self.utc_check, False, False, 5)
         return
 
     def get_model(self):

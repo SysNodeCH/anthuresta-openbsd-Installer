@@ -433,8 +433,10 @@ def answer_file(s, hide_passwords=False):
         'AnthurestaOS desktop = %s' % s['desktop'],
     ]
     if not s['utc_clock']:
-        lines.append('# Hardware clock keeps local time (Windows dual boot): '
-                     'kern.utc_offset is set after the installation (step R5).')
+        # Not offered in release candidate 1 (see timezone.py); only a
+        # leftover setting gets here, and nothing acts on it.
+        lines.append('# Hardware clock on local time: not supported yet, '
+                     'OpenBSD expects UTC.')
     return '\n'.join(lines) + '\n'
 
 
