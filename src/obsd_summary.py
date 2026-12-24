@@ -33,8 +33,9 @@ class SummaryPage:
         banner.set_line_wrap(True)
         banner.set_markup(
             '<b>Dry run: nothing has been installed.</b> The answer file for '
-            "OpenBSD's installer has been written to <tt>%s</tt>. The actual "
-            'installation follows in the next development step.' % path)
+            "OpenBSD's installer has been written to <tt>%s</tt>. <b>Finish</b> "
+            'keeps it there, <b>Cancel</b> deletes it. The actual installation '
+            'follows in the next development step.' % path)
         box.pack_start(banner, False, False, 0)
 
         rows = [
@@ -45,7 +46,7 @@ class SummaryPage:
             ('Disk', s['disk_text'], 'will be erased'),
             ('Partition table', 'GPT (UEFI)' if s['scheme'] == 'gpt' else 'MBR (BIOS)'),
             ('Computer name', s['hostname']),
-            ('User', '%s (%s), group wheel' % (s['user'], s['fullname'])),
+            ('User', '%s (%s), group wheel' % (s['fullname'], s['user'])),
             ('Root password', 'same as the user' if s['root_same'] else 'separate'),
             ('Network', '%s, automatic (DHCP, IPv6 autoconf)' % s['interface']
              if s['interface'] else 'not configured'),
@@ -71,6 +72,9 @@ class SummaryPage:
         text.get_buffer().set_text(openbsd.answer_file(s, hide_passwords=True))
         sw = Gtk.ScrolledWindow()
         sw.set_min_content_height(160)
+        # GTK 3.24 gives the child of an expander the free space only when it
+        # asks for it; without this the box stays 160 px high in a big window.
+        sw.set_vexpand(True)
         sw.set_shadow_type(Gtk.ShadowType.ETCHED_IN)
         sw.add(text)
         expander.add(sw)

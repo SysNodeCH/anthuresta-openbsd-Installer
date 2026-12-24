@@ -48,6 +48,7 @@ from timezone import TimeZone
 from obsd_disk import DiskPage
 from obsd_user import UserPage
 from obsd_summary import SummaryPage
+import openbsd
 tmp = "/tmp/.gbi/"
 if not os.path.exists(tmp):
     os.makedirs(tmp, mode=0o700)
@@ -67,11 +68,27 @@ class MainWindow():
     """Main window class."""
 
     def delete(self, widget, event=None):
-        """Close the main window."""
+        """Cancel or close the window: remove everything that was entered,
+        password hashes included."""
         if os.path.exists(tmp):
             shutil.rmtree(tmp)
         Gtk.main_quit()
         return False
+
+    def finish(self, widget):
+        """Finish on the summary page: keep only the answer file, so it can be
+        checked and handed to OpenBSD's installer (dry run, step R4); remove
+        the settings of the single pages."""
+        keep = os.path.basename(openbsd.ANSWER_FILE)
+        for name in os.listdir(tmp):
+            if name == keep:
+                continue
+            path = os.path.join(tmp, name)
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
+        Gtk.main_quit()
 
     def show_page(self, index):
         """Create page `index`, drop pages after it, and switch to it."""
@@ -96,7 +113,7 @@ class MainWindow():
         """Save the current page and go to the next one."""
         page = self.notebook.get_current_page()
         if page == len(PAGES) - 1:
-            self.delete(widget)
+            self.finish(widget)
             return
         try:
             self.pages[page].save_selection()

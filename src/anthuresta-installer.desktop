@@ -1,8 +1,8 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Install AnthurestaOS OpenBSD Edition
-Comment=Install OpenBSD on this computer
+Name=Install AnthurestaOS
+Comment=Install AnthurestaOS OpenBSD Edition on this computer
 Exec=anthuresta-installer
 Icon=system-software-install
 Terminal=false

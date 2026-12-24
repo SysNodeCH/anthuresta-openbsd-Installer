@@ -35,8 +35,12 @@ Status: release candidate 1, step R3 (dry run)
 
 The installer runs in the live system and walks through all pages, but it
 does **not install yet**: at the end it writes and shows the answer file
-(`/tmp/.gbi/install.conf`). Running OpenBSD's installer with it is the next
-step.
+(`/tmp/.gbi/install.conf`). **Finish** keeps that file and removes the other
+settings; **Cancel** or closing the window removes everything. Running
+OpenBSD's installer with it is the next step.
+
+First test in the real live system: 24 December 2026 (QEMU, UEFI, VirtIO
+disk), all pages and the answer file as expected.
 
 Pages: Keyboard, Time zone, Disk (whole disk only), User, Summary.
 
@@ -61,7 +65,7 @@ The live system of AnthurestaOS OpenBSD Edition installs these files to
 
 Passwords never touch the disk in clear text: they are hashed with
 `encrypt(1)` (bcrypt, as OpenBSD's installer does) when the user page is
-left, and only the hashes are kept (mode 600).
+left, and only the hashes are kept (mode 600, folder `/tmp/.gbi` mode 700).
 
 License
 -------
