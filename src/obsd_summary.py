@@ -1,9 +1,10 @@
 """
 obsd_summary.py - last page: what will be installed, and the answer file.
 
-Release candidate 1, step R3 is a dry run: the answer file for OpenBSD's
-installer is written to /tmp/.gbi/install.conf (mode 600) and shown here
-with the password hashes hidden, but nothing is installed yet.
+Release candidate 1, step R4: the answer file for OpenBSD's installer is
+written to /tmp/.gbi/install.conf (mode 600) and shown here with the password
+hashes hidden. The installation itself is started by hand in a terminal
+(doas anthuresta-install); in step R5 this page will start it.
 
 Copyright (c) 2026, Thomas Meister, SysNode.ch. BSD 3-Clause (see LICENSE).
 """
@@ -32,10 +33,11 @@ class SummaryPage:
         banner = Gtk.Label(xalign=0)
         banner.set_line_wrap(True)
         banner.set_markup(
-            '<b>Dry run: nothing has been installed.</b> The answer file for '
+            '<b>Nothing has been installed yet.</b> The answer file for '
             "OpenBSD's installer has been written to <tt>%s</tt>. <b>Finish</b> "
-            'keeps it there, <b>Cancel</b> deletes it. The actual installation '
-            'follows in the next development step.' % path)
+            'keeps it there, <b>Cancel</b> deletes it. Test of step R4: after '
+            '<b>Finish</b>, open a terminal and run '
+            '<tt>doas anthuresta-install</tt>.' % path)
         box.pack_start(banner, False, False, 0)
 
         rows = [
@@ -48,8 +50,8 @@ class SummaryPage:
             ('Computer name', s['hostname']),
             ('User', '%s (%s), group wheel' % (s['fullname'], s['user'])),
             ('Root password', 'same as the user' if s['root_same'] else 'separate'),
-            ('Network', '%s, automatic (DHCP, IPv6 autoconf)' % s['interface']
-             if s['interface'] else 'not configured'),
+            ('Network', 'as in the live system (%s, automatic)' % s['interface']
+             if s['interface'] else 'as in the live system (none found)'),
             ('System', 'OpenBSD %s %s, all sets from %s'
              % (s['version'], s['arch'], s['mirror'])),
         ]

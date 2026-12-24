@@ -144,7 +144,11 @@ class MainWindow():
         self.window.set_default_size(800, 500)
         self.window.set_size_request(800, 500)
         self.window.set_title(TITLE)
-        self.window.set_icon_name("system-software-install")
+        # Own icon (installed by the live system to the hicolor theme)
+        icon = "anthuresta-installer"
+        if not Gtk.IconTheme.get_default().has_icon(icon):
+            icon = "system-software-install"
+        self.window.set_icon_name(icon)
         mainHBox = Gtk.HBox(homogeneous=False, spacing=0)
         mainVbox = Gtk.VBox(homogeneous=False, spacing=0)
         self.window.add(mainHBox)

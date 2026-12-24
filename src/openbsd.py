@@ -350,17 +350,15 @@ def answer_file(s, hide_passwords=False):
     lines = [
         '# AnthurestaOS OpenBSD Edition - answer file for autoinstall(8)',
         '# written by anthuresta-openbsd-Installer, %s' % time.strftime('%Y-%m-%d %H:%M'),
-        '# Dry run (release candidate 1, step R3): this file is not executed yet.',
+        '# Release candidate 1, step R4: install with "doas anthuresta-install".',
         'Choose your keyboard layout = %s' % s['keyboard'],
         'System hostname = %s' % s['hostname'],
     ]
-    if s['interface']:
-        lines += [
-            'Network interface to configure = %s' % s['interface'],
-            'IPv4 address for %s = autoconf' % s['interface'],
-            'IPv6 address for %s = autoconf' % s['interface'],
-        ]
     lines += [
+        # OpenBSD's installer must not touch the network of the running live
+        # system (it would drop and renew its addresses). anthuresta-install
+        # copies the live system's /etc/hostname.* to the new system instead.
+        '# Network: the settings of the live system are copied (anthuresta-install).',
         'Network interface to configure = done',
         'Password for root account = %s' % pw(s['root_hash']),
         'Public ssh key for root account = none',

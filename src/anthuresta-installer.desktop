@@ -4,6 +4,6 @@ Type=Application
 Name=Install AnthurestaOS
 Comment=Install AnthurestaOS OpenBSD Edition on this computer
 Exec=anthuresta-installer
-Icon=system-software-install
+Icon=anthuresta-installer
 Terminal=false
 Categories=System;

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AnthurestaOS OpenBSD Edition - Installer icon.
+     Copyright (c) 2026 Thomas Meister, SysNode.ch; BSD 3-Clause like the rest of this fork.
+     A golden ring like the glow on the AnthurestaOS wallpaper, an arrow into a drive. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#6b4f1c"/>
+      <stop offset="0.5" stop-color="#2a200d"/>
+      <stop offset="1" stop-color="#0d0c09"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7dc92"/>
+      <stop offset="1" stop-color="#c4943a"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29.5" fill="url(#glow)" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M32 11.5 V33" fill="none" stroke="#fbf6ea" stroke-width="6" stroke-linecap="round"/>
+  <path d="M21.5 25 L32 35.5 L42.5 25" fill="none" stroke="#fbf6ea" stroke-width="6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="16.5" y="42" width="31" height="9" rx="2.5" fill="url(#gold)"/>
+  <circle cx="42" cy="46.5" r="1.7" fill="#3a2a0e"/>
+</svg>
