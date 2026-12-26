@@ -28,6 +28,12 @@ DESKTOP_FILE = GBI_TMP + 'desktop'
 ENGINE = '/usr/local/sbin/anthuresta-install'
 LIVE_PKG_DB = '/var/db/pkg'
 DESKTOPS = ('xfce', 'none')         # the first one is the default
+# Disk layout for the desktop: a template for disklabel -T, which install.sub
+# fetches (as _sndio) for the answer "URL to autopartitioning template".
+# Builder: config/disklabel.desktop, installed by config/hooks/40-engine.sh.
+DESKTOP_TEMPLATE = '/usr/local/share/anthuresta/disklabel.desktop'
+# Room outside the template: EFI system partition (GPT: 260 MB) and alignment
+BOOT_RESERVE = 300 * 1024 ** 2
 MIRROR_HOST = 'cdn.openbsd.org'
 MIN_DISK_BYTES = 4 * 1024 ** 3      # smaller disks are offered, but not usable
 
@@ -233,6 +239,34 @@ def human_size(size):
     return '%.0f GB' % gib if gib >= 100 else '%.1f GB' % gib
 
 
+def _size_bytes(text):
+    """'5G' -> bytes, as disklabel reads sizes in a template (k, M, G, T)."""
+    m = re.match(r'^([0-9.]+)([kKmMgGtT])$', text)
+    if not m:
+        return 0
+    return int(float(m.group(1)) * 1024 ** ('kmgt'.index(m.group(2).lower()) + 1))
+
+
+def template_minimums(path=None):
+    """{mount point: smallest size in bytes} of a disklabel template, in
+    its order; empty if there is no template."""
+    sizes = {}
+    for line in read_text(path or DESKTOP_TEMPLATE).splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            low = parts[1].split('-')[0]
+            sizes[parts[0]] = 0 if low == '*' else _size_bytes(low)
+    return sizes
+
+
+def desktop_min_disk(path=None):
+    """Smallest disk for the desktop layout, in bytes (0: no template).
+    disklabel stops with an error when the minimums do not fit, and
+    install.sub with it, so the summary page must not offer the desktop."""
+    sizes = template_minimums(path)
+    return sum(sizes.values()) + BOOT_RESERVE if sizes else 0
+
+
 # ------------------------------------------------------------ keyboard
 def console_layouts():
     """Console layouts known to kbd(8), with name and X preview layout."""
@@ -361,6 +395,14 @@ def collect_settings():
     kb_layout, kb_variant, kb_model, kb_wscons = _first_lines(GBI_TMP + 'keyboard', 4)
     disk = load_json('disk.json')
     user = load_json('user.json')
+    # With the desktop the disk gets its own layout (more room for /usr). A
+    # disk that is too small for it gets plain OpenBSD; the choice itself
+    # stays saved for a larger disk (Back, Next).
+    template = DESKTOP_TEMPLATE if os.path.isfile(DESKTOP_TEMPLATE) else ''
+    desktop_min = desktop_min_disk() if template else 0
+    disk_size = int(disk.get('size') or 0)
+    fits = not (desktop_min and disk_size and disk_size < desktop_min)
+    wanted = desktop_choice()
     return {
         'keyboard': kb_wscons or 'us',
         'keyboard_x': kb_layout + ('' if kb_variant in ('', 'None') else '(%s)' % kb_variant),
@@ -368,6 +410,7 @@ def collect_settings():
         'utc_clock': read_text(GBI_TMP + 'utc_clock').strip() != 'no',
         'disk': disk.get('name', ''),
         'disk_text': disk.get('text', ''),
+        'disk_size': disk_size,
         'scheme': disk.get('scheme', 'whole'),
         'hostname': user.get('hostname', ''),
         'user': user.get('user', ''),
@@ -376,7 +419,12 @@ def collect_settings():
         'root_hash': user.get('root_hash', ''),
         'root_same': user.get('root_same', True),
         'interface': default_interface(),
-        'desktop': desktop_choice(),
+        'desktop': wanted if fits else 'none',
+        'desktop_wanted': wanted,
+        'desktop_fits': fits,
+        'desktop_min': desktop_min,
+        'template': template,
+        'usr_min': template_minimums().get('/usr', 0) if template else 0,
         'version': version or '8.0',
         'arch': arch or 'amd64',
         'mirror': MIRROR_HOST,
@@ -420,7 +468,11 @@ def answer_file(s, hide_passwords=False):
         'Which disk is the root disk = %s' % s['disk'],
         'Encrypt the root disk = no',
         'Use (W)hole disk = %s' % s['scheme'],
-        'URL to autopartitioning template for disklabel = none',
+        # With the desktop: a layout with room for it (8 GB disks: OpenBSD's
+        # own gives /usr at most 3 GB, too little for the desktop).
+        'URL to autopartitioning template for disklabel = %s'
+        % ('file://' + s['template'] if s['desktop'] == 'xfce' and s.get('template')
+           else 'none'),
         'Use (A)uto layout, (E)dit auto layout, or create (C)ustom layout = a',
         'Location of sets = http',
         'HTTP proxy URL = none',

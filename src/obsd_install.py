@@ -183,6 +183,19 @@ class InstallPage:
             msg = ('<b>AnthurestaOS OpenBSD Edition is installed on %s.</b> '
                    '<b>Shut down</b>, remove the live medium (USB stick or '
                    'DVD) and start the computer again.' % disk)
+        elif outcome == 'no-desktop' and self.progress.no_space == 'short':
+            msg = ('<b>OpenBSD is installed on %s, but without the desktop:</b> '
+                   'the disk is too small for it (%s). The new system starts '
+                   'with OpenBSD\'s simple default session. To get the desktop, '
+                   'install again on a larger disk.'
+                   % (disk, GLib.markup_escape_text(self.progress.space_text)))
+            self.expander.set_expanded(True)
+        elif outcome == 'no-desktop' and self.progress.no_space == 'full':
+            msg = ('<b>OpenBSD is installed on %s, but without the desktop:</b> '
+                   '/usr ran out of space, some packages are only partly '
+                   'installed. Install again on a larger disk, with or without '
+                   'the desktop.' % disk)
+            self.expander.set_expanded(True)
         elif outcome == 'no-desktop':
             msg = ('<b>OpenBSD is installed on %s, but without the desktop.</b> '
                    'The packages could not be installed (see Details). The '

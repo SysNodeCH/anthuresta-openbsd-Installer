@@ -8,7 +8,9 @@ anthuresta-install on the next page (obsd_install.py).
 
 The desktop is chosen here: with the tick (default) anthuresta-install adds
 the AnthurestaOS desktop (Xfce) after OpenBSD, without it the new system is
-plain OpenBSD. Every change rewrites the answer file.
+plain OpenBSD. Every change rewrites the answer file. With the desktop, the
+disk gets a layout with room for it (template disklabel.desktop); a disk too
+small for that layout gets plain OpenBSD, and the tick is greyed out.
 
 Copyright (c) 2026, Thomas Meister, SysNode.ch. BSD 3-Clause (see LICENSE).
 """
@@ -73,6 +75,7 @@ class SummaryPage:
         self.desktop = Gtk.CheckButton(
             label='Install the AnthurestaOS desktop (Xfce)')
         self.desktop.set_active(s['desktop'] == 'xfce')
+        self.desktop.set_sensitive(s['desktop_fits'])
         grid.attach(self.desktop, 1, i, 1, 1)
         self.desktop_hint = Gtk.Label(xalign=0)
         self.desktop_hint.set_line_wrap(True)
@@ -102,12 +105,21 @@ class SummaryPage:
     def show_desktop(self):
         """Hint below the tick and the answer file as shown."""
         s = self.settings
-        if s['desktop'] == 'xfce':
+        plain = ('Plain OpenBSD: after the login at xenodm, the simple '
+                 'window manager fvwm with a terminal.')
+        if not s['desktop_fits']:
+            hint = ('This disk is too small for the desktop: it needs at '
+                    'least %s, %s has %s. ' % (
+                        openbsd.human_size(s['desktop_min']), s['disk'],
+                        openbsd.human_size(s['disk_size']))) + plain
+        elif s['desktop'] == 'xfce':
             hint = ('Xfce is downloaded from %s after OpenBSD is installed; '
                     'this takes a few minutes more.' % s['mirror'])
+            if s['template'] and s['usr_min']:
+                hint += (' The disk gets a layout with room for it: /usr at '
+                         'least %s.' % openbsd.human_size(s['usr_min']))
         else:
-            hint = ('Plain OpenBSD: after the login at xenodm, the simple '
-                    'window manager fvwm with a terminal.')
+            hint = plain
         self.desktop_hint.set_markup(
             '<small>%s</small>' % GLib.markup_escape_text(hint))
         self.text.get_buffer().set_text(

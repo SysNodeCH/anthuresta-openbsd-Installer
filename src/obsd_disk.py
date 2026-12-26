@@ -104,5 +104,6 @@ class DiskPage:
         openbsd.save_json('disk.json', {
             'name': disk['name'],
             'text': text,
+            'size': disk['size'] or 0,
             'scheme': 'gpt' if self.uefi else 'whole',
         })

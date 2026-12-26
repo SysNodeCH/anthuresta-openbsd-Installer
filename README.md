@@ -63,13 +63,24 @@ The choice is the line `AnthurestaOS desktop = xfce` (or `none`) at the end
 of the answer file. OpenBSD's installer never asks for it and leaves it
 unused; `anthuresta-install` reads it.
 
+With the desktop, the disk gets its own layout: the answer
+`URL to autopartitioning template for disklabel` points to the template
+`/usr/local/share/anthuresta/disklabel.desktop` of the live system
+(`/` 1-2 GB, swap, `/usr` 5-20 GB, `/home` the rest; builder:
+`config/disklabel.desktop`). OpenBSD's own layout gives an 8 GB disk a `/usr`
+of at most 3 GB, too little for the sets and the desktop (about 1.7 GB of
+packages). A disk smaller than the template's minimums (7.5 GB) gets plain
+OpenBSD: the tick is greyed out, with a hint. `anthuresta-install` checks
+the free space on `/usr` again before it adds the packages and says why when
+the desktop does not fit.
+
 First test in the real live system: 24 December 2026 (QEMU, UEFI, VirtIO
 disk), all pages and the answer file as expected. First complete
 installation with `anthuresta-install` the same day, still started by hand
-in a terminal; the installed system starts (without a desktop then). The
-installation from the installer itself (step R5) and the desktop are tested
-in a sandbox with an engine that prints the real formats, not yet in the
-live system.
+in a terminal; the installed system starts (without a desktop then). First
+installation from the installer itself (step R5) on 26 December 2026: it ran
+through, but the desktop did not fit on the 8 GB test disk (`/usr` full);
+hence the layout above, tested in a sandbox, not yet in the live system.
 
 Pages: Keyboard, Time zone, Disk (whole disk only), User, Summary (with the
 choice of the desktop), Installing.

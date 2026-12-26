@@ -16,6 +16,8 @@ anthuresta-install itself):
     Network: hostname.vio0 copied ...             network (anthuresta-install)
     Desktop: installing xfce from ...             desktop (anthuresta-install)
     Adding xfce-4.20.0p0:libxfce4util-4.20.0      one package done (pkg_add -v)
+    Warning: desktop not installed, not enough space: ...   disk too small (before)
+    Warning: /usr is full, the desktop did not fit ...       disk full (during)
     anthuresta-install: <message>                 error (anthuresta-install)
 
 No GTK in here, so that it can be tested anywhere.
@@ -55,6 +57,9 @@ RE_DESKTOP = re.compile(r'^Desktop: installing ')
 RE_ADDING = re.compile(r'^Adding (\S+)')
 RE_DESKTOP_OK = re.compile(r'^Desktop: Xfce installed')
 RE_DESKTOP_MISSING = re.compile(r'^Warning: desktop packages missing')
+RE_DESKTOP_SHORT = re.compile(r'^Warning: desktop not installed, not enough '
+                              r'space: (.+)')
+RE_DESKTOP_FULL = re.compile(r'^Warning: /usr is full')
 RE_ERROR = re.compile(r'^anthuresta-install: (.+)')
 
 FINISH_TEXT = {
@@ -90,6 +95,8 @@ class Progress:
         self.packages = set()
         self.error = None           # last message of anthuresta-install
         self.desktop_failed = False
+        self.no_space = None        # 'short' (checked before) or 'full' (ran out)
+        self.space_text = ''        # "about N MB needed on /usr, M MB free"
         self.disk = None
 
     # ------------------------------------------------------------ helpers
@@ -183,6 +190,18 @@ class Progress:
         if RE_DESKTOP_OK.match(line):
             self._move(self.stages['desktop'])
             self.status = 'Desktop installed'
+            return
+        m = RE_DESKTOP_SHORT.match(line)
+        if m:
+            self.desktop_failed = True
+            self.no_space = 'short'
+            self.space_text = m.group(1).strip()
+            self.status = 'Not enough space for the desktop'
+            return
+        if RE_DESKTOP_FULL.match(line):
+            self.desktop_failed = True
+            self.no_space = 'full'
+            self.status = 'The disk ran out of space'
             return
         if RE_DESKTOP_MISSING.match(line):
             self.desktop_failed = True
